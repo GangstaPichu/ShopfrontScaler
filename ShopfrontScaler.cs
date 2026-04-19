@@ -26,6 +26,10 @@ namespace Oxide.Plugins {
             if (!config.entityS.ContainsKey(entity.ShortPrefabName)) return;
 
             NextTick(() => {
+                if (EntityScaleManager == null) {
+                    PrintWarning("EntityScaleManager is not loaded. Cannot scale entity.");
+                    return;
+                }
                 float scale = config.entityS[entity.ShortPrefabName];
                 EntityScaleManager.Call("API_ScaleEntity", entity, scale);
                 Puts($"Scaled {entity.ShortPrefabName} to {scale} at position {entity.transform.position}");
@@ -40,22 +44,20 @@ namespace Oxide.Plugins {
             countdownTime = CountdownStart; // Reset countdown
 
             if (countdownTimer != null) countdownTimer.Destroy();
-            countdownTimer = timer.Repeat(60f, countdownTime + 1, () => {
-                if (countdownTime > 1) {
-                    PrintToChat($"<color=#FFFFFF>Walls Dropping in</color> <color=#FF0000>{countdownTime}</color> <color=#FFFFFF>minutes...</color>");
-                    Puts($"[DEBUG] Countdown: {countdownTime} minutes remaining.");
-                    countdownTime--;
-                } 
-                else if (countdownTime == 1) {
-                    PrintToChat($"<color=#FFFFFF>Walls Dropping in</color> <color=#FF0000>1</color> <color=#FFFFFF>minute...</color>");
-                    Puts($"[DEBUG] Countdown: 1 minute remaining.");
+            // Announce immediately, then fire CountdownStart times to count down and reset at exactly 30 minutes
+            PrintToChat($"<color=#FFFFFF>Walls Dropping in</color> <color=#FF0000>{countdownTime}</color> <color=#FFFFFF>minutes...</color>");
+            Puts($"[DEBUG] Countdown: {countdownTime} minutes remaining.");
+            countdownTime--;
+            countdownTimer = timer.Repeat(60f, CountdownStart, () => {
+                if (countdownTime > 0) {
+                    PrintToChat($"<color=#FFFFFF>Walls Dropping in</color> <color=#FF0000>{countdownTime}</color> <color=#FFFFFF>minute{(countdownTime == 1 ? "" : "s")}...</color>");
+                    Puts($"[DEBUG] Countdown: {countdownTime} minute{(countdownTime == 1 ? "" : "s")} remaining.");
                     countdownTime--;
                 }
                 else {
                     ResetShopfrontScales();
                     PrintToChat("<color=#FFFFFF>Walls have dropped!</color>");
                     Puts("[DEBUG] Countdown reached 0. Resetting shopfront scales.");
-                    countdownTimer.Destroy();
                 }
             });
 
@@ -63,6 +65,10 @@ namespace Oxide.Plugins {
         }
 
         private void ResetShopfrontScales() {
+            if (EntityScaleManager == null) {
+                PrintWarning("EntityScaleManager is not loaded. Cannot reset shopfront scales.");
+                return;
+            }
             int resetCount = 0;
             foreach (BaseNetworkable entity in BaseNetworkable.serverEntities) {
                 BaseEntity baseEntity = entity as BaseEntity;
