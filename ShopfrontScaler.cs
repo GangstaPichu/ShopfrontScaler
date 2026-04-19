@@ -30,8 +30,10 @@ namespace Oxide.Plugins {
                     PrintWarning("EntityScaleManager is not loaded. Cannot scale entity.");
                     return;
                 }
+                BaseEntity baseEntity = entity as BaseEntity;
+                if (baseEntity == null) return;
                 float scale = config.entityS[entity.ShortPrefabName];
-                EntityScaleManager.Call("API_ScaleEntity", entity, scale);
+                EntityScaleManager.Call("API_ScaleEntity", baseEntity, scale);
                 Puts($"Scaled {entity.ShortPrefabName} to {scale} at position {entity.transform.position}");
             });
         }
